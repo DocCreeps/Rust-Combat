@@ -1,0 +1,7 @@
+[package]
+name = "combat"
+version = "0.1.0"
+edition = "2024"
+description = "Petit RPG de terminal pour apprendre ownership et borrowing en Rust"
+
+[dependencies]
