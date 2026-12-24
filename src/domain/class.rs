@@ -48,6 +48,7 @@ impl Class {
         Self::Conjurer,
     ];
 
+    // Renvoie le nom français affiché pour ce métier.
     pub fn name(self) -> &'static str {
         match self {
             Self::Warrior => "Épéiste",
@@ -65,6 +66,7 @@ impl Class {
         }
     }
 
+    // Convertit cette classe en code compact enregistré dans la sauvegarde.
     pub fn save_code(self) -> u8 {
         Self::ALL
             .iter()
@@ -72,14 +74,17 @@ impl Class {
             .expect("every class is present in Class::ALL") as u8
     }
 
+    // Retrouve la classe associée au code de sauvegarde, ou renvoie `None` si le code est inconnu.
     pub fn from_save_code(code: u8) -> Option<Self> {
         Self::ALL.get(usize::from(code)).copied()
     }
 
+    // Indique si ce métier est une classe avancée.
     pub fn is_advanced(self) -> bool {
         Self::ADVANCED.contains(&self)
     }
 
+    // Renvoie le niveau requis pour obtenir la licence de ce métier avancé.
     pub fn advanced_license(self) -> Option<u32> {
         match self {
             Self::Inventor => Some(12),
@@ -90,6 +95,7 @@ impl Class {
         }
     }
 
+    // Renvoie les compétences de soutien de cette classe.
     pub fn support_skills(self) -> &'static [SupportSkill] {
         jobs::support_skills(self)
     }
@@ -103,6 +109,7 @@ pub struct ClassProfile {
 }
 
 impl ClassProfile {
+    // Construit le profil de classe à partir de ses statistiques de départ.
     pub fn new(class: Class) -> Self {
         Self {
             class,
@@ -110,6 +117,7 @@ impl ClassProfile {
         }
     }
 
+    // Renvoie la classe à laquelle appartient ce profil.
     pub fn class(&self) -> Class {
         self.class
     }

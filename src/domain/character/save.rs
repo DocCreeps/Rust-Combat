@@ -7,6 +7,7 @@ use crate::{Class, ClassProfile, Item, MAX_CHARACTER_LEVEL, SupportSkill};
 use super::Character;
 
 impl Character {
+    // Convertit les champs du personnage en texte pour les sauvegarder.
     pub fn to_save_record(&self) -> String {
         let advanced = encode_list(
             self.unlocked_advanced_jobs
@@ -65,6 +66,7 @@ impl Character {
         )
     }
 
+    // Analyse une ligne de sauvegarde et reconstruit un personnage, ou renvoie une erreur.
     pub fn from_save_record(record: &str) -> Result<Self, String> {
         let fields: Vec<_> = record.trim_end().split('|').collect();
         if fields.len() != 16 || fields[0].is_empty() || fields[0].contains('|') {
@@ -182,6 +184,7 @@ impl Character {
         Ok(character)
     }
 
+    // Retrouve un objet sauvegardé et le replace dans son emplacement d’équipement.
     fn equip_saved_item(&mut self, field: &str, slot: ItemSlot) -> Result<(), String> {
         if field == "-" {
             return Ok(());
@@ -213,6 +216,7 @@ enum ItemSlot {
     Accessory,
 }
 
+// Convertit une liste de codes en texte compact pour la sauvegarde.
 fn encode_list(values: impl Iterator<Item = u8>) -> String {
     let encoded = values
         .map(|value| value.to_string())
@@ -225,6 +229,7 @@ fn encode_list(values: impl Iterator<Item = u8>) -> String {
     }
 }
 
+// Convertit le texte sauvegardé en liste de codes ou signale un format invalide.
 fn decode_list(field: &str, label: &str) -> Result<Vec<u8>, String> {
     if field == "-" || field.is_empty() {
         return Ok(Vec::new());
@@ -235,10 +240,12 @@ fn decode_list(field: &str, label: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
+// Découpe le champ sauvegardé et ignore les éléments vides.
 fn split_non_empty(field: &str) -> impl Iterator<Item = &str> {
     field.split(',').filter(|value| !value.is_empty())
 }
 
+// Analyse un champ texte dans le type demandé et décrit l’erreur en cas d’échec.
 fn parse<T: std::str::FromStr>(field: &str, label: &str) -> Result<T, String> {
     field
         .parse()

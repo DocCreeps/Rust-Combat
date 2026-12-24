@@ -7,6 +7,7 @@ use combat::{
 
 use super::super::world::monsters::MonsterDrop;
 
+// Calcule puis distribue l’or et le butin d’une victoire.
 pub(in crate::game) fn reward_after_battle(
     hero: &mut Character,
     companions: &mut [Character],
@@ -60,6 +61,7 @@ pub(in crate::game) fn reward_after_battle(
     }
 }
 
+// Place le butin gagné dans le sac du héros.
 fn assign_loot(item: Item, hero: &mut Character) {
     println!(
         "Butin : {} ×{} rejoint le sac de {}.",
@@ -70,6 +72,7 @@ fn assign_loot(item: Item, hero: &mut Character) {
     hero.add_item(item);
 }
 
+// Donne la même expérience à chaque membre vivant du groupe.
 pub(in crate::game) fn award_group_experience(
     hero: &mut Character,
     companions: &mut [Character],
@@ -84,14 +87,17 @@ pub(in crate::game) fn award_group_experience(
     shared_xp
 }
 
+// Choisit une arme de butin correspondant au niveau du monstre.
 pub(in crate::game) fn weapon_loot_for_level(level: u32) -> Option<Item> {
     item_for_level(ItemCategory::Weapon, level)
 }
 
+// Choisit une armure de butin correspondant au niveau du monstre.
 pub(in crate::game) fn armor_loot_for_level(level: u32) -> Option<Item> {
     item_for_level(ItemCategory::Armor, level)
 }
 
+// Ajoute l’expérience au personnage et annonce chaque niveau gagné.
 fn award_experience(character: &mut Character, xp_reward: u32) {
     if character.level() >= MAX_CHARACTER_LEVEL {
         println!("{} a déjà atteint le niveau maximum.", character.name());

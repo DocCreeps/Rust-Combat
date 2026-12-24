@@ -5,6 +5,7 @@ pub(super) const SUPPORT_SKILLS: &[SupportSkill] = &[
     SupportSkill::EvasiveManeuvers,
 ];
 
+// Renvoie les statistiques de départ propres à ce métier.
 pub(super) fn starting_stats() -> Stats {
     Stats {
         max_hp: 90,
@@ -16,6 +17,7 @@ pub(super) fn starting_stats() -> Stats {
     }
 }
 
+// Construit la liste des compétences propres à ce métier.
 pub(super) fn skills() -> Vec<Skill> {
     vec![
         Skill::new(Class::Hunter, "Tir acéré", SkillKind::Attack, 10, 6, 1),

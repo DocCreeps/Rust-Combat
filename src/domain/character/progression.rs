@@ -1,10 +1,12 @@
 use crate::{Character, Class, CombatError, MAX_CHARACTER_LEVEL};
 
 impl Character {
+    // Prête la liste des métiers avancés déjà débloqués.
     pub fn unlocked_advanced_jobs(&self) -> &[Class] {
         &self.unlocked_advanced_jobs
     }
 
+    // Ajoute un métier avancé aux choix disponibles après validation du niveau requis.
     pub fn unlock_advanced_job(&mut self, job: Class) -> Result<(), CombatError> {
         let Some(required_level) = job.advanced_license() else {
             return Err(CombatError::NotAnAdvancedJob);
@@ -19,14 +21,17 @@ impl Character {
         Ok(())
     }
 
+    // Renvoie le niveau actuel du personnage.
     pub fn level(&self) -> u32 {
         self.level
     }
 
+    // Renvoie l’expérience accumulée vers le prochain niveau.
     pub fn experience(&self) -> u32 {
         self.experience
     }
 
+    // Calcule l’expérience encore nécessaire pour atteindre le niveau suivant.
     pub fn experience_to_next_level(&self) -> u32 {
         if self.level >= MAX_CHARACTER_LEVEL {
             0
@@ -35,6 +40,7 @@ impl Character {
         }
     }
 
+    // Change le métier secondaire et ajuste les statistiques du personnage.
     pub fn change_secondary_class(
         &mut self,
         secondary_class: Option<Class>,
@@ -60,6 +66,7 @@ impl Character {
         Ok(())
     }
 
+    // Ajoute l’expérience et applique tous les niveaux gagnés.
     pub fn gain_experience(&mut self, amount: u32) -> u32 {
         if self.level >= MAX_CHARACTER_LEVEL {
             self.experience = 0;

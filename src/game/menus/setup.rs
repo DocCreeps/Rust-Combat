@@ -4,19 +4,30 @@ use combat::{Character, ClassProfile, Item};
 
 use super::super::locations::roster::TAVERN_CANDIDATES;
 use super::super::world::encounters::profile_index;
-use super::ui::{print_character, read_index, show_skills};
+use super::ui::{read_index, render_page};
 
+// Demande un nom et une classe, puis construit le héros de départ.
 pub(in crate::game) fn create_character(profiles: &[Rc<ClassProfile>]) -> Option<Character> {
-    println!("Choisis ton aventurier de départ :");
-    for (index, candidate) in TAVERN_CANDIDATES.iter().enumerate() {
-        println!(
-            "{}. {} — {} — {}",
-            index + 1,
-            candidate.name,
-            candidate.class.name(),
-            candidate.role
-        );
-    }
+    let candidates: Vec<_> = TAVERN_CANDIDATES
+        .iter()
+        .enumerate()
+        .map(|(index, candidate)| {
+            format!(
+                "{}. {} — {} — {}",
+                index + 1,
+                candidate.name,
+                candidate.class.name(),
+                candidate.role
+            )
+        })
+        .collect();
+    render_page(
+        "NOUVELLE PARTIE",
+        "CHOISIR UN AVENTURIER",
+        None,
+        &[],
+        &candidates,
+    );
     let choice = read_index("Aventurier : ", TAVERN_CANDIDATES.len())?;
     let candidate = TAVERN_CANDIDATES[choice];
     let mut character = Character::new(
@@ -32,13 +43,5 @@ pub(in crate::game) fn create_character(profiles: &[Rc<ClassProfile>]) -> Option
     }
     character.add_item(Item::health_potion());
 
-    println!(
-        "\nBienvenue, {} le {}.",
-        character.name(),
-        candidate.class.name()
-    );
-    print_character(&character);
-    let skills = character.available_skills();
-    show_skills(&skills);
     Some(character)
 }

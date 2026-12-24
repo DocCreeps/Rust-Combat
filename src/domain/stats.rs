@@ -9,6 +9,7 @@ pub struct Stats {
 }
 
 impl Stats {
+    // Ajoute à chaque statistique la valeur correspondante de l’autre structure.
     pub(crate) fn add(&mut self, other: Self) {
         self.max_hp += other.max_hp;
         self.max_mp += other.max_mp;
@@ -18,6 +19,7 @@ impl Stats {
         self.speed += other.speed;
     }
 
+    // Ajoute un pourcentage des statistiques de l’autre classe à celles du personnage.
     pub(crate) fn add_portion(&mut self, other: Self, percent: i32) {
         self.max_hp += other.max_hp * percent / 100;
         self.max_mp += other.max_mp * percent / 100;

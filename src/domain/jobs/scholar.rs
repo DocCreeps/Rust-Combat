@@ -3,6 +3,7 @@ use crate::{Class, Skill, SkillKind, Stats, SupportSkill};
 pub(super) const SUPPORT_SKILLS: &[SupportSkill] =
     &[SupportSkill::ScholarReserve, SupportSkill::ElementalFocus];
 
+// Renvoie les statistiques de départ propres à ce métier.
 pub(super) fn starting_stats() -> Stats {
     Stats {
         max_hp: 75,
@@ -14,6 +15,7 @@ pub(super) fn starting_stats() -> Stats {
     }
 }
 
+// Construit la liste des compétences propres à ce métier.
 pub(super) fn skills() -> Vec<Skill> {
     vec![
         Skill::new(Class::Scholar, "Boule de feu", SkillKind::Attack, 11, 14, 1),

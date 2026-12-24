@@ -6,8 +6,8 @@ use combat::{AttackOutcome, Character, Class, GameRng, ItemCategory, SkillEffect
 pub(super) mod party;
 
 use super::menus::ui::{
-    print_character, print_combat_status, read_index, show_attack_result, show_character_skills,
-    show_items, show_skill_result, show_skills,
+    print_character, print_combat_status, read_index, render_page, resource_bar,
+    show_attack_result, show_character_skills, show_items, show_skill_result, show_skills,
 };
 use party::{group_member_name, party_member, party_member_mut, with_party_member_pair_mut};
 
@@ -15,7 +15,13 @@ use party::{group_member_name, party_member, party_member_mut, with_party_member
 pub(super) enum BattleResult {
     Victory,
     Defeat,
+    Fled,
     Quit,
+}
+
+// Calcule la probabilité de fuite à partir de la vitesse des deux combattants.
+pub(super) fn escape_chance(actor_speed: i32, enemy_speed: i32) -> u32 {
+    (50 + (actor_speed - enemy_speed) * 2).clamp(20, 80) as u32
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -25,8 +31,10 @@ enum PlayerAction {
     Defend,
     Item,
     Protect,
+    Flee,
     Status,
 }
+// Joue les tours jusqu’à la victoire, la défaite ou la fuite.
 pub(super) fn run_battle(
     hero: &mut Character,
     companions: &mut [Character],
@@ -36,9 +44,6 @@ pub(super) fn run_battle(
 ) -> BattleResult {
     let mut round = 1;
     while group_has_living_member(hero, companions) && enemy.is_alive() {
-        println!("\n--- Tour {round} ---");
-        print_combat_status(hero, companions, enemy);
-
         // Initiative is recalculated at the start of every round from each
         // combatant's current speed (including equipment and support skills).
         let mut turn_order: Vec<(i32, Option<usize>)> = (0..=companions.len())
@@ -64,7 +69,14 @@ pub(super) fn run_battle(
             })
             .collect::<Vec<_>>()
             .join(" → ");
-        println!("Ordre d'action : {initiative}");
+        print_combat_status(
+            round,
+            hero,
+            companions,
+            enemy,
+            special_move.name,
+            &initiative,
+        );
 
         for (_, actor) in turn_order {
             match actor {
@@ -82,8 +94,22 @@ pub(super) fn run_battle(
                             }
                             continue;
                         }
-                        if !player_turn(actor_index, hero, companions, enemy, rng) {
+                        let mut fled = false;
+                        if !player_turn(
+                            actor_index,
+                            round,
+                            &initiative,
+                            hero,
+                            companions,
+                            enemy,
+                            special_move,
+                            rng,
+                            &mut fled,
+                        ) {
                             return BattleResult::Quit;
+                        }
+                        if fled {
+                            return BattleResult::Fled;
                         }
                     }
                     if !enemy.is_alive() {
@@ -104,10 +130,12 @@ pub(super) fn run_battle(
         BattleResult::Defeat
     }
 }
+// Vérifie si le héros ou au moins un compagnon est vivant.
 fn group_has_living_member(hero: &Character, companions: &[Character]) -> bool {
     hero.is_alive() || companions.iter().any(Character::is_alive)
 }
 
+// Applique les effets de statut et leurs dégâts aux membres concernés.
 fn process_party_status(
     member_index: usize,
     hero: &mut Character,
@@ -132,12 +160,17 @@ fn process_party_status(
     }
 }
 
+// Affiche les actions du tour et applique le choix du joueur.
 fn player_turn(
     actor_index: usize,
+    round: u32,
+    initiative: &str,
     hero: &mut Character,
     companions: &mut [Character],
     enemy: &mut Character,
+    enemy_special: MonsterMove,
     rng: &mut GameRng,
+    fled: &mut bool,
 ) -> bool {
     loop {
         let actor_name = party_member(hero, companions, actor_index)
@@ -164,18 +197,53 @@ fn player_turn(
         if actor_is_warrior && another_member_alive {
             actions.push(PlayerAction::Protect);
         }
+        actions.push(PlayerAction::Flee);
         actions.push(PlayerAction::Status);
+        let enemy_stats = enemy.stats();
+        let mut menu_lines = vec![
+            format!("TOUR {round} · ORDRE : {initiative}"),
+            format!("ADVERSAIRE : {} — niv. {}", enemy.name(), enemy.level()),
+            format!(
+                "PV {} {}/{}",
+                resource_bar(enemy.hp(), enemy_stats.max_hp, 8),
+                enemy.hp(),
+                enemy_stats.max_hp
+            ),
+            format!(
+                "PM {} {}/{}",
+                resource_bar(enemy.mp(), enemy_stats.max_mp, 6),
+                enemy.mp(),
+                enemy_stats.max_mp
+            ),
+            format!("Technique connue : {}", enemy_special.name),
+            String::new(),
+            format!("Action de {actor_name} :"),
+        ];
         for (index, action) in actions.iter().enumerate() {
             let label = match action {
-                PlayerAction::Attack => "Attaquer",
-                PlayerAction::Skill => "Compétence",
-                PlayerAction::Defend => "Se défendre",
-                PlayerAction::Item => "Consommer un objet",
-                PlayerAction::Protect => "Protéger l'équipe",
-                PlayerAction::Status => "Voir les stats",
+                PlayerAction::Attack => "Attaquer".to_owned(),
+                PlayerAction::Skill => "Compétence".to_owned(),
+                PlayerAction::Defend => "Se défendre".to_owned(),
+                PlayerAction::Item => "Consommer un objet".to_owned(),
+                PlayerAction::Protect => "Protéger l'équipe".to_owned(),
+                PlayerAction::Flee => {
+                    let speed = party_member(hero, companions, actor_index).stats().speed;
+                    format!(
+                        "Tenter de fuir — {} %",
+                        escape_chance(speed, enemy.stats().speed)
+                    )
+                }
+                PlayerAction::Status => "Voir les stats".to_owned(),
             };
-            println!("{}. {label}", index + 1);
+            menu_lines.push(format!("{}. {label}", index + 1));
         }
+        render_page(
+            "COMBAT",
+            format!("TOUR DE {actor_name}").as_str(),
+            Some(hero),
+            companions,
+            &menu_lines,
+        );
         let Some(choice) = read_index(&format!("Action de {actor_name} : "), actions.len()) else {
             return false;
         };
@@ -278,6 +346,17 @@ fn player_turn(
                 println!("{actor_name} attire sur lui la prochaine attaque visant l'équipe.");
                 return true;
             }
+            PlayerAction::Flee => {
+                let speed = party_member(hero, companions, actor_index).stats().speed;
+                let chance = escape_chance(speed, enemy.stats().speed);
+                if rng.range(0, 99) < chance {
+                    println!("{actor_name} s'échappe. Aucun XP, or ou butin n'est gagné.");
+                    *fled = true;
+                } else {
+                    println!("La fuite échoue ({chance} % de chance).");
+                }
+                return true;
+            }
             PlayerAction::Item => {
                 let (item_index, category, item_name) = {
                     let usable_items = party_member(hero, companions, actor_index).usable_items();
@@ -326,6 +405,7 @@ fn player_turn(
         }
     }
 }
+// Applique une compétence de soutien au membre choisi.
 fn use_support_skill_on_member(
     actor_index: usize,
     target_index: usize,
@@ -359,6 +439,7 @@ fn use_support_skill_on_member(
     )
 }
 
+// Choisit et applique l’action du monstre pendant son tour.
 fn enemy_turn(
     enemy: &mut Character,
     hero: &mut Character,
@@ -464,6 +545,7 @@ fn enemy_turn(
     show_attack_result(enemy.name(), &target_name, outcome);
 }
 
+// Renvoie la durée d’une altération de statut.
 fn status_duration(status: combat::StatusKind) -> u8 {
     match status {
         combat::StatusKind::Stunned => 1,
@@ -471,6 +553,7 @@ fn status_duration(status: combat::StatusKind) -> u8 {
     }
 }
 
+// Renvoie les dégâts effectivement causés par le résultat de l’attaque.
 fn outcome_damage(outcome: AttackOutcome) -> i32 {
     match outcome {
         AttackOutcome::Missed => 0,
@@ -479,6 +562,7 @@ fn outcome_damage(outcome: AttackOutcome) -> i32 {
         | AttackOutcome::Critical { damage } => damage,
     }
 }
+// Demande au joueur quel membre de l’équipe doit recevoir l’effet.
 fn choose_party_target(
     hero: &mut Character,
     companions: &mut [Character],
@@ -516,6 +600,7 @@ fn choose_party_target(
     }
     Some(selected)
 }
+// Vérifie si le personnage possède une compétence permettant de soigner un allié.
 fn can_heal_allies(character: &Character) -> bool {
     [
         Class::Cleric,

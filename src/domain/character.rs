@@ -35,6 +35,7 @@ pub struct Character {
     status: Option<crate::ActiveStatus>,
 }
 impl Character {
+    // Crée un personnage de niveau 1 et partage son profil de classe avec `Rc`.
     pub fn new(name: impl Into<String>, profile: Rc<ClassProfile>) -> Self {
         let stats = profile.starting_stats;
         let skills = Class::ALL.into_iter().flat_map(jobs::skill_book).collect();
@@ -80,38 +81,47 @@ impl Character {
         character
     }
 
+    // Prête le nom du personnage sans copier la chaîne de caractères.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    // Renvoie le métier principal du personnage.
     pub fn class(&self) -> Class {
         self.profile.class
     }
 
+    // Renvoie le métier secondaire, ou `None` si aucun n’est choisi.
     pub fn secondary_class(&self) -> Option<Class> {
         self.secondary_class
     }
 
+    // Vérifie si la classe demandée est le métier principal ou secondaire du personnage.
     pub fn has_class(&self, class: Class) -> bool {
         self.class() == class || self.secondary_class == Some(class)
     }
 
+    // Renvoie la valeur de « hp » sans modifier le personnage.
     pub fn hp(&self) -> i32 {
         self.hp
     }
 
+    // Renvoie la valeur de « mp » sans modifier le personnage.
     pub fn mp(&self) -> i32 {
         self.mp
     }
 
+    // Indique si les PV sont supérieurs à zéro.
     pub fn is_alive(&self) -> bool {
         self.hp > 0
     }
 
+    // Indique si le personnage est actuellement en garde.
     pub fn is_guarding(&self) -> bool {
         self.guarding
     }
 
+    // Indique si le personnage est marqué par un effet qui augmente les dégâts reçus.
     pub fn is_marked(&self) -> bool {
         self.marked_bonus_percent > 0
     }
@@ -129,6 +139,7 @@ impl Character {
         }
     }
 
+    // Calcule les statistiques effectives en ajoutant les bonus du métier secondaire, des passifs et de l’équipement.
     pub fn stats(&self) -> Stats {
         let mut current = self.stats;
         if let Some(secondary_class) = self.secondary_class {

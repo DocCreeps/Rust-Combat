@@ -2,6 +2,7 @@
 name = "combat"
 version = "0.1.0"
 edition = "2024"
-description = "Petit RPG de terminal pour apprendre ownership et borrowing en Rust"
+description = "Mini RPG desktop en Rust avec une interface de jeu fenêtrée"
 
 [dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }

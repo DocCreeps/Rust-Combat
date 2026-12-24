@@ -31,6 +31,7 @@ pub enum CombatError {
 }
 
 impl fmt::Display for CombatError {
+    // Écrit le message d’erreur dans le formateur fourni par Rust.
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let message = match self {
             Self::InvalidIndex => "choix invalide",

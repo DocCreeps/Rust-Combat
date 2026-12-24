@@ -15,6 +15,7 @@ mod warrior;
 
 use crate::{Class, Skill, Stats, SupportSkill};
 
+// Sélectionne les compétences correspondant à la classe demandée.
 pub(super) fn skill_book(class: Class) -> Vec<Skill> {
     match class {
         Class::Warrior => warrior::skills(),
@@ -32,6 +33,7 @@ pub(super) fn skill_book(class: Class) -> Vec<Skill> {
     }
 }
 
+// Renvoie les statistiques de départ propres à ce métier.
 pub(super) fn starting_stats(class: Class) -> Stats {
     match class {
         Class::Warrior => warrior::starting_stats(),
@@ -49,6 +51,7 @@ pub(super) fn starting_stats(class: Class) -> Stats {
     }
 }
 
+// Renvoie les compétences de soutien associées à cette classe.
 pub(super) fn support_skills(class: Class) -> &'static [SupportSkill] {
     match class {
         Class::Warrior => warrior::SUPPORT_SKILLS,

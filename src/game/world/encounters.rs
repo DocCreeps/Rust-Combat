@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use combat::{Character, Class, ClassProfile, GameRng, MAX_CHARACTER_LEVEL};
 
-use super::super::menus::ui::read_index;
+use super::super::menus::ui::{read_index, render_page};
 use super::monsters::{MONSTERS, MonsterDrop, MonsterMove, MonsterTemplate};
 
 pub(in crate::game) struct MonsterEncounter {
@@ -15,6 +15,7 @@ pub(in crate::game) struct MonsterEncounter {
     pub(in crate::game) specific_drop_chance: u32,
 }
 
+// Choisit un monstre aléatoire et ajuste son niveau à celui du groupe.
 pub(in crate::game) fn random_adventure_enemy(
     player_level: u32,
     profiles: &[Rc<ClassProfile>],
@@ -32,42 +33,71 @@ pub(in crate::game) fn random_adventure_enemy(
     let monster_index = rng.range(0, available.len() as u32 - 1) as usize;
     let monster = available[monster_index];
 
-    println!("\nLa route te mène face à un monstre : {}.", monster.name);
     Some(make_enemy(monster, level, profiles))
 }
 
+// Construit le combat correspondant au choix d’arène du joueur.
 pub(in crate::game) fn choose_arena_enemy(
-    player_level: u32,
+    hero: &Character,
+    companions: &[Character],
     profiles: &[Rc<ClassProfile>],
 ) -> Option<MonsterEncounter> {
+    let player_level = hero.level();
     let available: Vec<_> = MONSTERS
         .iter()
         .filter(|monster| monster.base_level <= player_level)
         .collect();
-    println!("\nChoisis le monstre de l'arène :");
-    for (index, monster) in available.iter().enumerate() {
-        println!(
-            "{}. {} — niveau conseillé {} — {}",
-            index + 1,
-            monster.name,
-            monster.base_level,
-            monster.description
-        );
+    let mut choices: Vec<_> = available
+        .iter()
+        .enumerate()
+        .map(|(index, monster)| {
+            format!(
+                "{}. {} (niv. {})",
+                index + 1,
+                monster.name,
+                monster.base_level
+            )
+        })
+        .collect();
+    choices.push(format!("{}. Retour", available.len() + 1));
+    render_page("ARÈNE", "ADVERSAIRES", Some(hero), companions, &choices);
+    let monster_index = read_index("Monstre : ", available.len() + 1)?;
+    if monster_index == available.len() {
+        return None;
     }
-    let monster_index = read_index("Monstre : ", available.len())?;
     let monster = available[monster_index];
 
     let difficulty_options = arena_difficulties(player_level, monster.base_level);
-    println!("Niveau du combat :");
-    for (index, (description, level)) in difficulty_options.iter().enumerate() {
-        println!("{}. {description} — niveau {level}", index + 1);
+    let mut difficulty_lines: Vec<_> = difficulty_options
+        .iter()
+        .enumerate()
+        .map(|(index, (description, level))| {
+            format!("{}. {description} — niveau {level}", index + 1)
+        })
+        .collect();
+    difficulty_lines.insert(0, format!("{} — {}", monster.name, monster.description));
+    difficulty_lines.insert(1, format!("Technique : {}", monster.special_move.name));
+    difficulty_lines.push(format!("{}. Retour", difficulty_options.len() + 1));
+    render_page(
+        "ARÈNE",
+        format!("NIVEAU POUR {}", monster.name).as_str(),
+        Some(hero),
+        companions,
+        &difficulty_lines,
+    );
+    let difficulty_index = read_index("Difficulté : ", difficulty_options.len() + 1)?;
+    if difficulty_index == difficulty_options.len() {
+        return None;
     }
-    let difficulty_index = read_index("Difficulté : ", difficulty_options.len())?;
     let level = difficulty_options[difficulty_index].1;
     Some(make_enemy(monster, level, profiles))
 }
 
-fn arena_difficulties(player_level: u32, monster_minimum: u32) -> Vec<(&'static str, u32)> {
+// Renvoie les niveaux de défi accessibles dans l’arène.
+pub(in crate::game) fn arena_difficulties(
+    player_level: u32,
+    monster_minimum: u32,
+) -> Vec<(&'static str, u32)> {
     let options = [
         (
             "Défi facile",
@@ -94,7 +124,8 @@ fn arena_difficulties(player_level: u32, monster_minimum: u32) -> Vec<(&'static 
     available
 }
 
-fn make_enemy(
+// Crée un combattant ennemi depuis son archétype et son niveau.
+pub(in crate::game) fn make_enemy(
     monster: &MonsterTemplate,
     level: u32,
     profiles: &[Rc<ClassProfile>],
@@ -113,6 +144,7 @@ fn make_enemy(
     }
 }
 
+// Trouve l’emplacement du profil associé à une classe.
 pub(in crate::game) fn profile_index(class: Class) -> usize {
     Class::BASIC
         .iter()

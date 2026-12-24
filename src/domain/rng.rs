@@ -7,6 +7,7 @@ pub struct GameRng {
 }
 
 impl GameRng {
+    // Crée un générateur pseudo-aléatoire déterministe à partir de la graine fournie.
     pub fn new(seed: u64) -> Self {
         Self {
             state: if seed == 0 {
@@ -17,6 +18,7 @@ impl GameRng {
         }
     }
 
+    // Initialise le générateur pseudo-aléatoire avec une graine tirée de l’environnement.
     pub fn from_entropy() -> Self {
         let seed = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -25,12 +27,14 @@ impl GameRng {
         Self::new(seed)
     }
 
+    // Tire un entier dans l’intervalle demandé.
     pub fn range(&mut self, minimum: u32, maximum: u32) -> u32 {
         assert!(minimum <= maximum, "invalid random range");
         let value = self.next_u64();
         minimum + (value % (u64::from(maximum - minimum) + 1)) as u32
     }
 
+    // Produit la prochaine valeur brute du générateur pseudo-aléatoire.
     fn next_u64(&mut self) -> u64 {
         self.state ^= self.state << 13;
         self.state ^= self.state >> 7;

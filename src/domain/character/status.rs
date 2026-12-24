@@ -1,10 +1,12 @@
 use crate::{ActiveStatus, Character, StatusKind, TurnStatus};
 
 impl Character {
+    // Prête l’altération de statut active, s’il y en a une.
     pub fn active_status(&self) -> Option<ActiveStatus> {
         self.status
     }
 
+    // Applique une altération pendant la durée demandée si la cible peut la recevoir.
     pub fn apply_status(&mut self, kind: StatusKind, turns: u8) -> bool {
         if !self.is_alive() || self.status.is_some() || turns == 0 {
             return false;
@@ -16,6 +18,7 @@ impl Character {
         true
     }
 
+    // Retire l’altération demandée et indique si elle était présente.
     pub fn cure_status(&mut self, kind: StatusKind) -> bool {
         if self.status.is_some_and(|status| status.kind() == kind) {
             self.status = None;
@@ -25,10 +28,12 @@ impl Character {
         }
     }
 
+    // Retire toute altération de statut du personnage.
     pub fn clear_status(&mut self) {
         self.status = None;
     }
 
+    // Applique les effets du statut pour ce tour et met à jour sa durée.
     pub fn process_turn_status(&mut self) -> TurnStatus {
         if !self.is_alive() {
             return TurnStatus::None;

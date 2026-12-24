@@ -5,6 +5,7 @@ use crate::{
 };
 
 impl Character {
+    // Construit la liste de compétences définie pour cette classe.
     pub fn skills(&self) -> &[Skill] {
         &self.skills
     }
@@ -31,18 +32,22 @@ impl Character {
             .collect()
     }
 
+    // Prête les compétences de soutien déjà débloquées par le niveau.
     pub fn unlocked_support_skills(&self) -> &[SupportSkill] {
         &self.unlocked_support_skills
     }
 
+    // Prête la liste des compétences de soutien actuellement équipées.
     pub fn equipped_support_skills(&self) -> &[SupportSkill] {
         &self.equipped_support_skills
     }
 
+    // Vérifie si cette compétence de soutien occupe déjà un emplacement.
     pub fn is_support_skill_equipped(&self, support_skill: SupportSkill) -> bool {
         self.equipped_support_skills.contains(&support_skill)
     }
 
+    // Vérifie le déblocage et les emplacements disponibles avant d’équiper le passif.
     pub fn equip_support_skill(&mut self, support_skill: SupportSkill) -> Result<(), CombatError> {
         if !self.unlocked_support_skills.contains(&support_skill) {
             return Err(CombatError::SupportSkillLocked {
@@ -60,6 +65,7 @@ impl Character {
         Ok(())
     }
 
+    // Retire la compétence de soutien des emplacements équipés.
     pub fn unequip_support_skill(&mut self, support_skill: SupportSkill) -> bool {
         let Some(position) = self
             .equipped_support_skills
@@ -73,12 +79,14 @@ impl Character {
         true
     }
 
+    // Ramène les PV et PM dans leurs limites après un changement de statistiques.
     fn clamp_resources(&mut self) {
         let stats = self.stats();
         self.hp = self.hp.min(stats.max_hp);
         self.mp = self.mp.min(stats.max_mp);
     }
 
+    // Ajoute les passifs du métier que le personnage vient de débloquer.
     pub(super) fn unlock_support_skills_for_job(&mut self, job: Class) {
         for support_skill in job.support_skills() {
             if support_skill.required_level() <= self.level
@@ -89,6 +97,7 @@ impl Character {
         }
     }
 
+    // Vérifie les conditions, dépense les PM, applique l’effet et enregistre l’utilisation.
     pub fn use_skill(
         &mut self,
         skill_index: usize,
@@ -415,11 +424,13 @@ impl Character {
         })
     }
 
+    // Calcule la puissance d’un soin à partir de la statistique de soin du personnage.
     fn healing_amount(&self, power: i32) -> i32 {
         let base = self.stats().healing + power;
         base
     }
 
+    // Applique l’effet de bouclier et consomme les PM requis.
     fn apply_shield(
         &mut self,
         ally: &mut Character,
@@ -435,6 +446,7 @@ impl Character {
         })
     }
 
+    // Applique un bouclier au personnage et mémorise sa réduction de dégâts.
     fn apply_shield_to_self(&mut self, reduction_percent: u8) -> SkillEffect {
         self.set_guard(reduction_percent);
         SkillEffect::Shielded {
@@ -442,6 +454,7 @@ impl Character {
         }
     }
 
+    // Enregistre le pourcentage de dégâts absorbé par la garde.
     pub(super) fn set_guard(&mut self, reduction_percent: u8) {
         let reduction_percent = if self.guarding {
             self.guard_reduction_percent.max(reduction_percent)

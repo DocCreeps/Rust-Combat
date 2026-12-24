@@ -4,17 +4,24 @@ use std::rc::Rc;
 
 use combat::{Character, ClassProfile, Item, MAX_CHARACTER_LEVEL};
 
-use super::super::menus::ui::read_index;
+use super::super::menus::ui::{read_index, render_page};
 use super::super::world::encounters::profile_index;
 use super::roster::{TAVERN_CANDIDATES, TavernCandidate};
 
+// Présente les candidats et recrute le compagnon choisi si l’équipe et l’or le permettent.
 pub(in crate::game) fn visit(
     hero: &mut Character,
     companions: &mut Vec<Character>,
     profiles: &[Rc<ClassProfile>],
 ) {
     if companions.len() >= 3 {
-        println!("Ton groupe compte déjà trois compagnons.");
+        render_page(
+            "TAVERNE",
+            "GROUPE COMPLET",
+            Some(hero),
+            companions,
+            &["Tu as déjà recruté trois compagnons.".to_owned()],
+        );
         return;
     }
     let candidates: Vec<_> = TAVERN_CANDIDATES
@@ -26,11 +33,7 @@ pub(in crate::game) fn visit(
                     .all(|companion| companion.name() != candidate.name)
         })
         .collect();
-    println!(
-        "\nTaverne — compagnons {}/3 — {} or",
-        companions.len(),
-        hero.gold()
-    );
+    let mut content = vec![format!("Recrutement : {}/3 compagnons", companions.len())];
     for (index, candidate) in candidates.iter().enumerate() {
         let price = recruitment_price(candidate, hero.level());
         let affordability = if hero.gold() < price {
@@ -38,16 +41,17 @@ pub(in crate::game) fn visit(
         } else {
             ""
         };
-        println!(
+        content.push(format!(
             "{}. {} ({}) — {} — {} or{affordability}",
             index + 1,
             candidate.name,
             candidate.class.name(),
             candidate.role,
             price,
-        );
+        ));
     }
-    println!("{}. Retour", candidates.len() + 1);
+    content.push(format!("{}. Retour", candidates.len() + 1));
+    render_page("TAVERNE", "RECRUTEMENT", Some(hero), companions, &content);
     let Some(choice) = read_index("Recrutement : ", candidates.len() + 1) else {
         return;
     };
@@ -87,6 +91,7 @@ pub(in crate::game) fn visit(
     companions.push(companion);
 }
 
+// Calcule le coût du recrutement selon le candidat et le niveau du héros.
 pub(in crate::game) fn recruitment_price(candidate: &TavernCandidate, hero_level: u32) -> u32 {
     candidate
         .price

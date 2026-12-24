@@ -11,12 +11,14 @@ pub enum ItemCategory {
     Accessory,
     HealthPotion,
     ManaPotion,
+    Revival,
     StatusRemedy,
     Quest,
     MonsterMaterial,
 }
 
 impl ItemCategory {
+    // Renvoie le libellé français de cette catégorie d’objet.
     pub fn label(self) -> &'static str {
         match self {
             Self::Weapon => "arme",
@@ -24,6 +26,7 @@ impl ItemCategory {
             Self::Accessory => "accessoire",
             Self::HealthPotion => "potion de vie",
             Self::ManaPotion => "potion de mana",
+            Self::Revival => "résurrection",
             Self::StatusRemedy => "remède",
             Self::Quest => "quête",
             Self::MonsterMaterial => "matériau de monstre",
@@ -44,30 +47,42 @@ pub struct ItemDefinition {
 }
 
 impl ItemDefinition {
+    // Renvoie le nom affiché défini pour cet objet du catalogue.
     pub fn name(self) -> &'static str {
         self.name
     }
 
+    // Renvoie la catégorie de cet objet (arme, armure, consommable, etc.).
     pub fn category(self) -> ItemCategory {
         self.category
     }
 
+    // Renvoie le niveau minimal requis pour acheter ou utiliser cet objet.
     pub fn required_level(self) -> u32 {
         self.required_level
     }
 
+    // Renvoie le prix défini dans le catalogue pour cet objet.
     pub fn price(self) -> u32 {
         self.price
     }
 
+    // Indique si cet objet peut être acheté à la boutique.
     pub fn sold_in_shop(self) -> bool {
         self.sold_in_shop
     }
 
+    // Indique si cet objet peut être obtenu comme butin.
     pub fn can_drop(self) -> bool {
         self.can_drop
     }
 
+    // Renvoie le texte qui résume l’effet défini pour cet objet.
+    pub fn effect_summary(self) -> String {
+        Item::summary_for_kind(self.kind)
+    }
+
+    // Crée un objet possédé à partir de cette définition du catalogue.
     pub fn create_item(self) -> Item {
         item_from_definition(self)
     }
@@ -97,6 +112,9 @@ pub(crate) enum ItemId {
     GreaterManaPotion = 18,
     MajorHealthPotion = 19,
     MajorManaPotion = 20,
+    PhoenixFeather = 38,
+    EtherVial = 39,
+    ConcentratedEther = 40,
     VitalityRing = 21,
     GuardCharm = 22,
     SwiftAmulet = 23,
@@ -116,7 +134,7 @@ pub(crate) enum ItemId {
     DragonScale = 37,
 }
 
-const ITEMS: [ItemDefinition; 38] = [
+const ITEMS: [ItemDefinition; 41] = [
     definition(
         ItemId::StarterWeapon,
         "Arme d'entraînement",
@@ -509,6 +527,36 @@ const ITEMS: [ItemDefinition; 38] = [
         false,
         true,
     ),
+    definition(
+        ItemId::PhoenixFeather,
+        "Plume de phénix",
+        ItemCategory::Revival,
+        ItemKind::Revival { hp_percent: 25 },
+        20,
+        1_800,
+        true,
+        false,
+    ),
+    definition(
+        ItemId::EtherVial,
+        "Fiole d'éther",
+        ItemCategory::ManaPotion,
+        ItemKind::ManaPotion { mana: 90 },
+        35,
+        180,
+        true,
+        true,
+    ),
+    definition(
+        ItemId::ConcentratedEther,
+        "Éther concentré",
+        ItemCategory::ManaPotion,
+        ItemKind::ManaPotion { mana: 250 },
+        75,
+        650,
+        true,
+        true,
+    ),
 ];
 
 const fn definition(
@@ -551,10 +599,12 @@ const fn bonus_stats(
     }
 }
 
+// Prête le catalogue partagé des définitions d’objets.
 pub fn item_catalog() -> &'static [ItemDefinition] {
     &ITEMS
 }
 
+// Crée l’objet de la catégorie qui correspond au niveau demandé.
 pub fn item_for_level(category: ItemCategory, level: u32) -> Option<Item> {
     ITEMS
         .iter()
@@ -564,6 +614,7 @@ pub fn item_for_level(category: ItemCategory, level: u32) -> Option<Item> {
         .map(item_from_definition)
 }
 
+// Construit un objet à partir de son identifiant de catalogue.
 pub(crate) fn create_item(id: ItemId) -> Item {
     let definition = ITEMS
         .iter()
@@ -573,6 +624,7 @@ pub(crate) fn create_item(id: ItemId) -> Item {
     item_from_definition(definition)
 }
 
+// Retrouve l’objet correspondant au code compact de la sauvegarde.
 pub(crate) fn item_from_code(code: u8) -> Option<Item> {
     ITEMS
         .iter()
@@ -581,6 +633,7 @@ pub(crate) fn item_from_code(code: u8) -> Option<Item> {
         .map(item_from_definition)
 }
 
+// Construit un objet possédé à partir d’une définition du catalogue.
 fn item_from_definition(definition: ItemDefinition) -> Item {
     Item::from_definition(
         definition.id,

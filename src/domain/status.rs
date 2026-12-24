@@ -8,6 +8,7 @@ pub enum StatusKind {
 }
 
 impl StatusKind {
+    // Renvoie le libellé français de cette altération de statut.
     pub fn name(self) -> &'static str {
         match self {
             Self::Poison => "empoisonné",
@@ -24,10 +25,12 @@ pub struct ActiveStatus {
 }
 
 impl ActiveStatus {
+    // Renvoie le type d’altération contenu dans cette valeur.
     pub fn kind(self) -> StatusKind {
         self.kind
     }
 
+    // Renvoie le nombre de tours restant avant la fin de cette altération.
     pub fn turns_remaining(self) -> u8 {
         self.turns_remaining
     }
@@ -41,6 +44,7 @@ pub enum TurnStatus {
 }
 
 impl TurnStatus {
+    // Renvoie le type d’altération porté par cet effet de tour, ou `None` si aucun effet n’est présent.
     pub fn kind(self) -> Option<StatusKind> {
         match self {
             Self::None => None,

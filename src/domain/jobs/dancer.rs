@@ -3,6 +3,7 @@ use crate::{Class, Skill, SkillKind, Stats, SupportSkill};
 pub(super) const SUPPORT_SKILLS: &[SupportSkill] =
     &[SupportSkill::DancerGrace, SupportSkill::Encore];
 
+// Renvoie les statistiques de départ propres à ce métier.
 pub(super) fn starting_stats() -> Stats {
     Stats {
         max_hp: 82,
@@ -14,6 +15,7 @@ pub(super) fn starting_stats() -> Stats {
     }
 }
 
+// Construit la liste des compétences propres à ce métier.
 pub(super) fn skills() -> Vec<Skill> {
     vec![
         Skill::new(Class::Dancer, "Danse du lion", SkillKind::Mark, 0, 4, 1),

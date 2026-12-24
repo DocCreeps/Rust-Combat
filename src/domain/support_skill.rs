@@ -56,6 +56,7 @@ impl SupportSkill {
         Self::RitualMastery,
     ];
 
+    // Convertit cette classe ou compétence en petit code stockable dans la sauvegarde.
     pub fn save_code(self) -> u8 {
         Self::ALL
             .iter()
@@ -63,10 +64,12 @@ impl SupportSkill {
             .expect("every support skill is present in SupportSkill::ALL") as u8
     }
 
+    // Reconstruit la classe ou la compétence depuis son code de sauvegarde.
     pub fn from_save_code(code: u8) -> Option<Self> {
         Self::ALL.get(usize::from(code)).copied()
     }
 
+    // Renvoie le nom affiché de cette compétence de soutien.
     pub fn name(self) -> &'static str {
         match self {
             Self::IronWill => "Volonté de fer",
@@ -96,6 +99,7 @@ impl SupportSkill {
         }
     }
 
+    // Renvoie le niveau auquel cette compétence de soutien se débloque.
     pub fn required_level(self) -> u32 {
         match self {
             Self::IronWill
@@ -114,6 +118,7 @@ impl SupportSkill {
         }
     }
 
+    // Renvoie les statistiques accordées par cette compétence de soutien.
     pub(crate) fn bonus(self) -> Stats {
         match self {
             Self::IronWill => Stats {

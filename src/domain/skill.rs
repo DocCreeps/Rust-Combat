@@ -34,6 +34,7 @@ pub struct Skill {
 }
 
 impl Skill {
+    // Crée une compétence avec son métier, son coût en PM et son effet.
     pub(crate) fn new(
         job: Class,
         name: &str,
@@ -56,35 +57,43 @@ impl Skill {
         }
     }
 
+    // Marque la compétence comme utilisable une seule fois par combat puis renvoie sa valeur.
     pub(crate) fn once_per_battle(mut self) -> Self {
         self.once_per_battle = true;
         self
     }
 
+    // Prête le nom de la compétence sans en copier le texte.
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    // Renvoie le métier auquel cette compétence appartient.
     pub fn job(&self) -> Class {
         self.job
     }
 
+    // Renvoie le type d’effet produit par cette compétence.
     pub fn kind(&self) -> SkillKind {
         self.kind
     }
 
+    // Renvoie le rang actuel de la compétence.
     pub fn level(&self) -> u8 {
         self.level
     }
 
+    // Renvoie le coût en PM de la compétence.
     pub fn mana_cost(&self) -> i32 {
         self.mana_cost
     }
 
+    // Renvoie le niveau du personnage requis pour débloquer cette compétence.
     pub fn required_level(&self) -> u32 {
         self.required_level
     }
 
+    // Indique si la compétence est limitée à une utilisation par combat.
     pub fn is_once_per_battle(&self) -> bool {
         self.once_per_battle
     }
@@ -97,10 +106,12 @@ impl Skill {
         ))
     }
 
+    // Calcule le nombre d’utilisations nécessaires pour atteindre le rang suivant.
     fn uses_required_for_next_rank(&self) -> u8 {
         self.level * 2 + 3
     }
 
+    // Compte une utilisation et renvoie le nouveau rang si la compétence progresse.
     pub(crate) fn record_use(&mut self) -> Option<u8> {
         if self.level >= 10 {
             return None;

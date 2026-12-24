@@ -27,6 +27,7 @@ pub(in crate::game) enum MonsterDrop {
 }
 
 impl MonsterDrop {
+    // Construit un objet à partir de son identifiant de catalogue.
     pub(in crate::game) fn create_item(self) -> Item {
         match self {
             Self::WolfPelt => Item::wolf_pelt(),
@@ -57,6 +58,7 @@ pub(in crate::game) struct MonsterTemplate {
 }
 
 impl MonsterTemplate {
+    // Ajuste les statistiques de base du monstre à son niveau de combat.
     pub(in crate::game) fn stats_at_level(self, level: u32) -> Stats {
         let gained_levels = level.saturating_sub(self.base_level) as i32;
         Stats {

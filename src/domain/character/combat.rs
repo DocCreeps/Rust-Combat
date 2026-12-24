@@ -1,11 +1,13 @@
 use crate::{AttackOutcome, Character, GameRng};
 
 impl Character {
+    // Effectue une attaque normale contre la cible et renvoie le résultat obtenu.
     pub fn attack(&mut self, target: &mut Character, rng: &mut GameRng) -> AttackOutcome {
         let attack_power = self.stats().attack;
         self.resolve_attack(target, attack_power, rng)
     }
 
+    // Effectue une attaque avec un bonus de dégâts exprimé en pourcentage.
     pub fn attack_with_bonus_percent(
         &mut self,
         target: &mut Character,
@@ -16,6 +18,7 @@ impl Character {
         self.resolve_attack(target, attack_power, rng)
     }
 
+    // Active la garde pour réduire les dégâts de la prochaine attaque reçue.
     pub fn defend(&mut self) {
         self.set_guard(50);
     }
@@ -27,10 +30,12 @@ impl Character {
         self.protecting_party = true;
     }
 
+    // Indique si le personnage protège actuellement ses alliés.
     pub fn is_protecting_party(&self) -> bool {
         self.protecting_party
     }
 
+    // Tire le résultat aléatoire (raté, bloqué, normal ou critique) puis calcule les dégâts.
     pub(super) fn resolve_attack(
         &mut self,
         target: &mut Character,
@@ -85,18 +90,21 @@ impl Character {
         }
     }
 
+    // Rend des PV sans dépasser le maximum et renvoie la quantité réellement restaurée.
     pub(super) fn restore_hp(&mut self, amount: i32) -> i32 {
         let restored = amount.max(0).min(self.stats().max_hp - self.hp);
         self.hp += restored;
         restored
     }
 
+    // Rend des PM sans dépasser le maximum et renvoie la quantité réellement restaurée.
     pub(super) fn restore_mp(&mut self, amount: i32) -> i32 {
         let restored = amount.max(0).min(self.stats().max_mp - self.mp);
         self.mp += restored;
         restored
     }
 
+    // Applique les réductions et retire les dégâts des PV de la cible.
     pub(crate) fn receive_damage(&mut self, amount: i32) -> i32 {
         if !self.is_alive() {
             return 0;
@@ -115,6 +123,7 @@ impl Character {
     }
 }
 
+// Extrait la quantité de dégâts réellement infligée depuis le résultat d’attaque.
 pub(super) fn attack_outcome_damage(outcome: AttackOutcome) -> i32 {
     match outcome {
         AttackOutcome::Missed => 0,

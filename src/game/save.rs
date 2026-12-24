@@ -10,10 +10,12 @@ const BACKUP_FILE: &str = "rpg_combat.sav.bak";
 const SAVE_VERSION: &str = "RUST_COMBAT_SAVE|1";
 const MAX_SAVE_BYTES: u64 = 1_000_000;
 
+// Vérifie si un fichier de sauvegarde est présent.
 pub(super) fn exists() -> bool {
     Path::new(SAVE_FILE).is_file() || Path::new(BACKUP_FILE).is_file()
 }
 
+// Lit le fichier de sauvegarde et reconstruit la partie.
 pub(super) fn load() -> Result<(Character, Vec<Character>), String> {
     match load_file(SAVE_FILE) {
         Ok(party) => Ok(party),
@@ -31,6 +33,7 @@ pub(super) fn load() -> Result<(Character, Vec<Character>), String> {
     }
 }
 
+// Lit un fichier de sauvegarde et reconstruit les personnages qu’il contient.
 fn load_file(path: &str) -> Result<(Character, Vec<Character>), String> {
     let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
     if metadata.len() > MAX_SAVE_BYTES {
@@ -64,6 +67,7 @@ fn load_file(path: &str) -> Result<(Character, Vec<Character>), String> {
     Ok((hero, members.collect()))
 }
 
+// Sérialise puis écrit l’équipe dans le fichier de sauvegarde.
 pub(super) fn save(hero: &Character, companions: &[Character]) -> Result<(), String> {
     if companions.len() > 3 {
         return Err("le groupe dépasse la taille maximale".to_owned());
