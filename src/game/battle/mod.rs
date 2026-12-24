@@ -1,7 +1,7 @@
 //! Actions et ordre des tours pendant un combat.
 
 use super::world::monsters::MonsterMove;
-use combat::{AttackOutcome, Character, Class, GameRng, ItemCategory, SkillEffect, TurnStatus};
+use combat::{AttackOutcome, Character, Class, EffectRecipient, GameRng, ItemCategory, TurnStatus};
 
 pub(super) mod party;
 
@@ -323,7 +323,7 @@ fn player_turn(
                     Ok(result) => {
                         let skill =
                             &party_member(hero, companions, actor_index).skills()[skill_index];
-                        show_skill_result(&actor_name, &target_name, skill, result.effect);
+                        show_skill_result(&actor_name, &target_name, skill, &result.effects);
                         if let Some(level) = result.reached_level {
                             println!(
                                 "{} améliore {} au niveau {level} grâce à son utilisation.",
@@ -474,7 +474,7 @@ fn enemy_turn(
     if enemy.hp() * 100 / enemy.stats().max_hp < 35
         && let Some(skill_index) = healing_skill
         && let Ok(result) = enemy.use_skill(skill_index, hero, rng)
-        && let SkillEffect::Heal(amount) = result.effect
+        && let Some(amount) = result.hp_restored_for(EffectRecipient::Caster)
     {
         println!("{} utilise un soin et récupère {amount} HP.", enemy.name());
         return;
@@ -529,7 +529,7 @@ fn enemy_turn(
             enemy.use_skill(skill_index, &mut companions[target_index - 1], rng)
         };
         if let Ok(result) = result
-            && let SkillEffect::Attack(outcome) = result.effect
+            && let Some(outcome) = result.attack_outcome()
         {
             println!("{} utilise {}.", enemy.name(), skill_name);
             show_attack_result(enemy.name(), &target_name, outcome);

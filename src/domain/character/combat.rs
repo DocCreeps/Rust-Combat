@@ -27,12 +27,12 @@ impl Character {
 
     pub fn protect_party(&mut self) {
         self.set_guard(50);
-        self.protecting_party = true;
+        self.effects.protecting_party = true;
     }
 
     // Indique si le personnage protège actuellement ses alliés.
     pub fn is_protecting_party(&self) -> bool {
-        self.protecting_party
+        self.effects.protecting_party
     }
 
     // Tire le résultat aléatoire (raté, bloqué, normal ou critique) puis calcule les dégâts.
@@ -52,7 +52,7 @@ impl Character {
         let target_stats = target.stats();
         let variation = rng.range(85, 115) as i32;
         let mut damage = (attack_power * variation / 100 - target_stats.defense).max(1);
-        let mark_bonus_percent = target.marked_bonus_percent;
+        let mark_bonus_percent = target.effects.marked_bonus_percent;
         damage += damage * i32::from(mark_bonus_percent) / 100;
         let critical = rng.range(0, 99) < 8;
         if critical {
@@ -60,16 +60,16 @@ impl Character {
         }
 
         let normal_block_chance = (5 + target_stats.defense * 2).clamp(5, 40) as u32;
-        let block_chance = if target.guarding {
+        let block_chance = if target.effects.guarding {
             normal_block_chance.max(75)
         } else {
             normal_block_chance
         };
         if rng.range(0, 99) < block_chance {
             if mark_bonus_percent > 0 {
-                target.marked_bonus_percent = 0;
+                target.effects.marked_bonus_percent = 0;
             }
-            let blocked_damage = if target.guarding {
+            let blocked_damage = if target.effects.guarding {
                 target.receive_damage(damage)
             } else {
                 target.receive_damage((damage / 2).max(1))
@@ -81,7 +81,7 @@ impl Character {
 
         let dealt = target.receive_damage(damage);
         if mark_bonus_percent > 0 {
-            target.marked_bonus_percent = 0;
+            target.effects.marked_bonus_percent = 0;
         }
         if critical {
             AttackOutcome::Critical { damage: dealt }
@@ -109,14 +109,14 @@ impl Character {
         if !self.is_alive() {
             return 0;
         }
-        let reduced = if self.guarding {
-            (amount * i32::from(100 - self.guard_reduction_percent) + 99) / 100
+        let reduced = if self.effects.guarding {
+            (amount * i32::from(100 - self.effects.guard_reduction_percent) + 99) / 100
         } else {
             amount
         };
-        self.guarding = false;
-        self.guard_reduction_percent = 0;
-        self.protecting_party = false;
+        self.effects.guarding = false;
+        self.effects.guard_reduction_percent = 0;
+        self.effects.protecting_party = false;
         let damage = reduced.max(0).min(self.hp);
         self.hp -= damage;
         damage

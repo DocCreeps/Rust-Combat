@@ -1,7 +1,7 @@
 use super::combat::attack_outcome_damage;
 use crate::{
-    Character, Class, CombatError, GameRng, MAX_EQUIPPED_SKILLS, Skill, SkillEffect, SkillKind,
-    SkillUseResult, SupportSkill,
+    Character, Class, CombatError, EffectRecipient, GameRng, MAX_EQUIPPED_SKILLS, Skill,
+    SkillEffect, SkillKind, SkillUseResult, SupportSkill,
 };
 
 impl Character {
@@ -132,88 +132,130 @@ impl Character {
         }
         self.mp -= mana_cost;
 
-        let effect = match kind {
+        let mut effects = Vec::with_capacity(2);
+        match kind {
             SkillKind::Attack => {
                 let attack_power = self.stats().attack + power;
-                SkillEffect::Attack(self.resolve_attack(target, attack_power, rng))
+                effects.push(SkillEffect::Attack(self.resolve_attack(
+                    target,
+                    attack_power,
+                    rng,
+                )));
             }
             SkillKind::Heal => {
                 let healing = self.healing_amount(power);
                 let restored = self.restore_hp(healing);
-                SkillEffect::Heal(restored)
+                effects.push(SkillEffect::HpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: restored,
+                });
             }
-            SkillKind::Analyze => SkillEffect::Analyzed {
+            SkillKind::Analyze => effects.push(SkillEffect::Analyzed {
                 hp: target.hp(),
                 max_hp: target.stats().max_hp,
-            },
+            }),
             SkillKind::DrainHp => {
                 let outcome = self.resolve_attack(target, (self.stats().attack + power) * 2, rng);
                 let restored = self.restore_hp(attack_outcome_damage(outcome) / 2);
-                SkillEffect::HpDrained { outcome, restored }
+                effects.push(SkillEffect::Attack(outcome));
+                effects.push(SkillEffect::HpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: restored,
+                });
             }
             SkillKind::DrainMp => {
                 let outcome = self.resolve_attack(target, (self.stats().attack + power) * 2, rng);
                 let damage = attack_outcome_damage(outcome);
                 let restored = self.restore_mp(if damage > 0 { (damage / 10).max(1) } else { 0 });
-                SkillEffect::MpDrained { outcome, restored }
+                effects.push(SkillEffect::Attack(outcome));
+                effects.push(SkillEffect::MpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: restored,
+                });
             }
             SkillKind::Restore => {
                 let hp_percent = power.clamp(1, 60);
                 let mp_percent = (power * 2 / 3).clamp(1, 40);
                 let hp = self.restore_hp(self.stats().max_hp * hp_percent / 100);
                 let mp = self.restore_mp(self.stats().max_mp * mp_percent / 100);
-                SkillEffect::Restored { hp, mp }
+                effects.push(SkillEffect::HpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: hp,
+                });
+                effects.push(SkillEffect::MpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: mp,
+                });
             }
             SkillKind::RestoreMana => {
                 let restored = self.restore_mp(self.stats().max_mp * power.clamp(1, 40) / 100);
-                SkillEffect::ManaRestored(restored)
+                effects.push(SkillEffect::MpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: restored,
+                });
             }
             SkillKind::RestoreAlly => {
                 let percent = power.clamp(1, 75);
                 let hp = self.restore_hp(self.stats().max_hp * percent / 100);
                 let mp = self.restore_mp(self.stats().max_mp * percent / 100);
-                SkillEffect::AllyRestored { hp, mp }
+                effects.push(SkillEffect::HpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: hp,
+                });
+                effects.push(SkillEffect::MpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: mp,
+                });
             }
             SkillKind::AttackAndHeal => {
                 let outcome = self.resolve_attack(target, self.stats().attack + power, rng);
                 let restored = self.restore_hp(attack_outcome_damage(outcome) / 2);
-                SkillEffect::AttackAndHeal { outcome, restored }
+                effects.push(SkillEffect::Attack(outcome));
+                effects.push(SkillEffect::HpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: restored,
+                });
             }
             SkillKind::AttackAndRestoreMana => {
                 let outcome = self.resolve_attack(target, self.stats().attack + power, rng);
                 let damage = attack_outcome_damage(outcome);
                 let restored = self.restore_mp(if damage > 0 { (damage / 4).max(1) } else { 0 });
-                SkillEffect::AttackAndRestoreMana { outcome, restored }
+                effects.push(SkillEffect::Attack(outcome));
+                effects.push(SkillEffect::MpRestored {
+                    recipient: EffectRecipient::Caster,
+                    amount: restored,
+                });
             }
             SkillKind::CollectGold => {
                 let amount = power.max(1) as u32;
                 self.gain_gold(amount);
-                SkillEffect::GoldCollected(amount)
+                effects.push(SkillEffect::GoldCollected(amount));
             }
             SkillKind::AttackAndCollectGold => {
                 let outcome = self.resolve_attack(target, self.stats().attack + power, rng);
                 let amount = (attack_outcome_damage(outcome) / 4).max(0) as u32;
                 self.gain_gold(amount);
-                SkillEffect::AttackAndCollectedGold { outcome, amount }
+                effects.push(SkillEffect::Attack(outcome));
+                effects.push(SkillEffect::GoldCollected(amount));
             }
             SkillKind::Guard => {
                 let reduction_percent = (50 + power).clamp(50, 85) as u8;
                 self.set_guard(reduction_percent);
-                SkillEffect::Guarded { reduction_percent }
+                effects.push(SkillEffect::Guarded { reduction_percent });
             }
-            SkillKind::Shield => self.apply_shield(target, 50 + power)?,
+            SkillKind::Shield => effects.push(self.apply_shield(target, 50 + power)?),
             SkillKind::Mark => {
                 let bonus_percent = 20;
-                target.marked_bonus_percent = bonus_percent;
-                SkillEffect::Marked { bonus_percent }
+                target.effects.marked_bonus_percent = bonus_percent;
+                effects.push(SkillEffect::Marked { bonus_percent });
             }
-        };
+        }
         if self.skills[skill_index].once_per_battle {
             self.skills[skill_index].used_this_battle = true;
         }
         let reached_level = self.skills[skill_index].record_use();
         Ok(SkillUseResult {
-            effect,
+            effects,
             reached_level,
         })
     }
@@ -254,7 +296,16 @@ impl Character {
         self.skills[skill_index].used_this_battle = skill.once_per_battle;
         let reached_level = self.skills[skill_index].record_use();
         Ok(SkillUseResult {
-            effect: SkillEffect::AllyRestored { hp, mp },
+            effects: vec![
+                SkillEffect::HpRestored {
+                    recipient: EffectRecipient::Target,
+                    amount: hp,
+                },
+                SkillEffect::MpRestored {
+                    recipient: EffectRecipient::Target,
+                    amount: mp,
+                },
+            ],
             reached_level,
         })
     }
@@ -297,7 +348,10 @@ impl Character {
         self.skills[skill_index].used_this_battle = skill.once_per_battle;
         let reached_level = self.skills[skill_index].record_use();
         Ok(SkillUseResult {
-            effect: SkillEffect::ManaRestored(restored),
+            effects: vec![SkillEffect::MpRestored {
+                recipient: EffectRecipient::Target,
+                amount: restored,
+            }],
             reached_level,
         })
     }
@@ -342,10 +396,12 @@ impl Character {
         let healing = self.healing_amount(skill.power + (i32::from(skill.level) - 1) * 3);
         self.mp -= skill.mana_cost;
         let restored = ally.restore_hp(healing);
-        let effect = SkillEffect::Heal(restored);
         let reached_level = self.skills[skill_index].record_use();
         Ok(SkillUseResult {
-            effect,
+            effects: vec![SkillEffect::HpRestored {
+                recipient: EffectRecipient::Target,
+                amount: restored,
+            }],
             reached_level,
         })
     }
@@ -380,7 +436,7 @@ impl Character {
         let effect = self.apply_shield_to_self(reduction_percent);
         let reached_level = self.skills[skill_index].record_use();
         Ok(SkillUseResult {
-            effect,
+            effects: vec![effect],
             reached_level,
         })
     }
@@ -419,7 +475,7 @@ impl Character {
         let effect = self.apply_shield(ally, reduction_percent)?;
         let reached_level = self.skills[skill_index].record_use();
         Ok(SkillUseResult {
-            effect,
+            effects: vec![effect],
             reached_level,
         })
     }
@@ -442,7 +498,8 @@ impl Character {
 
         ally.set_guard(reduction_percent as u8);
         Ok(SkillEffect::Shielded {
-            reduction_percent: ally.guard_reduction_percent,
+            recipient: EffectRecipient::Target,
+            reduction_percent: ally.effects.guard_reduction_percent,
         })
     }
 
@@ -450,18 +507,19 @@ impl Character {
     fn apply_shield_to_self(&mut self, reduction_percent: u8) -> SkillEffect {
         self.set_guard(reduction_percent);
         SkillEffect::Shielded {
-            reduction_percent: self.guard_reduction_percent,
+            recipient: EffectRecipient::Caster,
+            reduction_percent: self.effects.guard_reduction_percent,
         }
     }
 
     // Enregistre le pourcentage de dégâts absorbé par la garde.
     pub(super) fn set_guard(&mut self, reduction_percent: u8) {
-        let reduction_percent = if self.guarding {
-            self.guard_reduction_percent.max(reduction_percent)
+        let reduction_percent = if self.effects.guarding {
+            self.effects.guard_reduction_percent.max(reduction_percent)
         } else {
             reduction_percent
         };
-        self.guarding = true;
-        self.guard_reduction_percent = reduction_percent.clamp(50, 85);
+        self.effects.guarding = true;
+        self.effects.guard_reduction_percent = reduction_percent.clamp(50, 85);
     }
 }

@@ -15,7 +15,7 @@ mod support_skill;
 
 pub use character::Character;
 pub use class::{Class, ClassProfile};
-pub use combat::{AttackOutcome, SkillEffect, SkillUseResult};
+pub use combat::{AttackOutcome, EffectRecipient, SkillEffect, SkillUseResult};
 pub use error::CombatError;
 pub use item::Item;
 pub use items::{ItemCategory, ItemDefinition, item_catalog, item_for_level};

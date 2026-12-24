@@ -219,7 +219,13 @@ fn priest_can_spend_mana_to_heal_a_party_member() {
         .use_heal_on(holy_heal, &mut ally)
         .expect("the cleric's healing skill is unlocked at level one");
 
-    assert_eq!(result.effect, SkillEffect::Heal(40));
+    assert_eq!(
+        result.effects,
+        vec![SkillEffect::HpRestored {
+            recipient: EffectRecipient::Target,
+            amount: 40,
+        }]
+    );
     assert_eq!(ally.hp(), 100);
     assert_eq!(cleric.mp(), 24);
 }
@@ -236,10 +242,10 @@ fn level_one_defense_skill_reduces_the_next_hit_more_than_basic_defend() {
         .expect("the warrior's level-one defensive skill is available");
 
     assert_eq!(
-        result.effect,
-        SkillEffect::Guarded {
+        result.effects,
+        vec![SkillEffect::Guarded {
             reduction_percent: 62
-        }
+        }]
     );
     assert!(warrior.is_guarding());
     assert_eq!(warrior.mp(), 20);
@@ -330,10 +336,11 @@ fn cleric_shield_unlocks_at_level_three_and_guards_an_ally() {
         .expect("the prayer unlocks at level three");
 
     assert_eq!(
-        result.effect,
-        SkillEffect::Shielded {
+        result.effects,
+        vec![SkillEffect::Shielded {
+            recipient: EffectRecipient::Target,
             reduction_percent: 58
-        }
+        }]
     );
     assert!(ally.is_guarding());
     assert_eq!(priest.mp(), 30);
@@ -354,7 +361,13 @@ fn secondary_cleric_job_can_heal_and_revive_a_fallen_ally() {
         .use_heal_on(heal, &mut ally)
         .expect("a character with the cleric job can heal an ally");
 
-    assert_eq!(result.effect, SkillEffect::Heal(51));
+    assert_eq!(
+        result.effects,
+        vec![SkillEffect::HpRestored {
+            recipient: EffectRecipient::Target,
+            amount: 51,
+        }]
+    );
     assert!(ally.is_alive());
     assert_eq!(ally.hp(), 51);
 }
@@ -371,7 +384,10 @@ fn thief_job_marks_an_enemy_for_a_team_damage_bonus() {
         .use_skill(mark, &mut enemy, &mut rng)
         .expect("the level-three marking skill is unlocked");
 
-    assert_eq!(result.effect, SkillEffect::Marked { bonus_percent: 20 });
+    assert_eq!(
+        result.effects,
+        vec![SkillEffect::Marked { bonus_percent: 20 }]
+    );
     assert!(enemy.is_marked());
 }
 

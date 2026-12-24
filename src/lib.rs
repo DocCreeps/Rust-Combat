@@ -6,9 +6,9 @@ mod domain;
 
 pub(crate) use domain::jobs;
 pub use domain::{
-    ActiveStatus, AttackOutcome, Character, Class, ClassProfile, CombatError, GameRng, Item,
-    ItemCategory, ItemDefinition, Skill, SkillEffect, SkillKind, SkillUseResult, Stats, StatusKind,
-    SupportSkill, TurnStatus, item_catalog, item_for_level,
+    ActiveStatus, AttackOutcome, Character, Class, ClassProfile, CombatError, EffectRecipient,
+    GameRng, Item, ItemCategory, ItemDefinition, Skill, SkillEffect, SkillKind, SkillUseResult,
+    Stats, StatusKind, SupportSkill, TurnStatus, item_catalog, item_for_level,
 };
 
 pub const MAX_EQUIPPED_SKILLS: usize = 4;

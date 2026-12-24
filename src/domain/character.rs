@@ -9,6 +9,16 @@ mod progression;
 mod save;
 mod skills;
 mod status;
+
+#[derive(Debug, Default)]
+struct ActiveEffects {
+    guarding: bool,
+    guard_reduction_percent: u8,
+    protecting_party: bool,
+    marked_bonus_percent: u8,
+    status: Option<crate::ActiveStatus>,
+}
+
 #[derive(Debug)]
 pub struct Character {
     name: String,
@@ -28,11 +38,7 @@ pub struct Character {
     weapon: Option<Item>,
     armor: Option<Item>,
     accessory: Option<Item>,
-    guarding: bool,
-    guard_reduction_percent: u8,
-    protecting_party: bool,
-    marked_bonus_percent: u8,
-    status: Option<crate::ActiveStatus>,
+    effects: ActiveEffects,
 }
 impl Character {
     // Crée un personnage de niveau 1 et partage son profil de classe avec `Rc`.
@@ -58,11 +64,7 @@ impl Character {
             weapon: None,
             armor: None,
             accessory: None,
-            guarding: false,
-            guard_reduction_percent: 0,
-            protecting_party: false,
-            marked_bonus_percent: 0,
-            status: None,
+            effects: ActiveEffects::default(),
         }
     }
 
@@ -118,22 +120,18 @@ impl Character {
 
     // Indique si le personnage est actuellement en garde.
     pub fn is_guarding(&self) -> bool {
-        self.guarding
+        self.effects.guarding
     }
 
     // Indique si le personnage est marqué par un effet qui augmente les dégâts reçus.
     pub fn is_marked(&self) -> bool {
-        self.marked_bonus_percent > 0
+        self.effects.marked_bonus_percent > 0
     }
 
     /// Les effets de combat et les limites « une fois par combat » sont réinitialisés ici.
 
     pub fn clear_combat_effects(&mut self) {
-        self.guarding = false;
-        self.guard_reduction_percent = 0;
-        self.protecting_party = false;
-        self.marked_bonus_percent = 0;
-        self.clear_status();
+        self.effects = ActiveEffects::default();
         for skill in &mut self.skills {
             skill.used_this_battle = false;
         }

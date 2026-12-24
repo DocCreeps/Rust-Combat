@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use combat::{
-    AttackOutcome, Character, Class, ClassProfile, GameRng, Item, ItemCategory, SkillEffect,
-    SkillKind, TurnStatus, experience_reward, item_catalog, item_for_level,
+    AttackOutcome, Character, Class, ClassProfile, EffectRecipient, GameRng, Item, ItemCategory,
+    SkillEffect, SkillKind, TurnStatus, experience_reward, item_catalog, item_for_level,
 };
 use eframe::egui::{self, Align, Color32, Layout, RichText, ScrollArea, Vec2};
 
@@ -499,7 +499,7 @@ impl DesktopApp {
                     .use_skill(skill_index, target, &mut self.rng)
             };
             if let Ok(result) = result
-                && let SkillEffect::Heal(amount) = result.effect
+                && let Some(amount) = result.hp_restored_for(EffectRecipient::Caster)
             {
                 let enemy_name = self.actor_name(Actor::Enemy);
                 self.push_log(format!("{enemy_name} se soigne et récupère {amount} PV."));
@@ -552,7 +552,7 @@ impl DesktopApp {
                         .use_skill(skill_index, target, &mut self.rng)
                 };
                 if let Ok(result) = result
-                    && let SkillEffect::Attack(outcome) = result.effect
+                    && let Some(outcome) = result.attack_outcome()
                 {
                     state.log(format!(
                         "{enemy_name} utilise {skill_name} sur {target_name} : {}",
@@ -808,22 +808,11 @@ impl DesktopApp {
         };
         match result {
             Ok(result) => {
-                let target_text = if target != actor
-                    && matches!(
-                        kind,
-                        SkillKind::Heal
-                            | SkillKind::RestoreAlly
-                            | SkillKind::RestoreMana
-                            | SkillKind::Shield
-                    ) {
-                    format!(" sur {target_name}")
-                } else {
-                    String::new()
-                };
+                let actor_name = self.actor_name(Actor::Party(actor));
                 let mut text = format!(
-                    "{} utilise {skill_name}{target_text} : {}.",
-                    self.actor_name(Actor::Party(actor)),
-                    skill_text(result.effect)
+                    "{} utilise {skill_name} : {}.",
+                    actor_name,
+                    skill_text(&result.effects, &actor_name, &target_name)
                 );
                 if let Some(rank) = result.reached_level {
                     text.push_str(&format!(" La compétence atteint le rang {rank}."));
@@ -2795,35 +2784,40 @@ fn outcome_damage(outcome: AttackOutcome) -> i32 {
 }
 
 // Convertit l’effet d’une compétence en message lisible.
-fn skill_text(effect: SkillEffect) -> String {
-    match effect {
-        SkillEffect::Attack(o) => attack_text(o),
-        SkillEffect::Heal(n) => format!("{n} PV récupérés"),
-        SkillEffect::Analyzed { hp, max_hp } => format!("{hp}/{max_hp} PV chez l'ennemi"),
-        SkillEffect::HpDrained { outcome, restored }
-        | SkillEffect::AttackAndHeal { outcome, restored } => {
-            format!("{} · {restored} PV récupérés", attack_text(outcome))
-        }
-        SkillEffect::MpDrained { outcome, restored }
-        | SkillEffect::AttackAndRestoreMana { outcome, restored } => {
-            format!("{} · {restored} PM récupérés", attack_text(outcome))
-        }
-        SkillEffect::Restored { hp, mp } | SkillEffect::AllyRestored { hp, mp } => {
-            format!("{hp} PV et {mp} PM récupérés")
-        }
-        SkillEffect::ManaRestored(n) => format!("{n} PM récupérés"),
-        SkillEffect::GoldCollected(n) => format!("{n} or trouvés"),
-        SkillEffect::AttackAndCollectedGold { outcome, amount } => {
-            format!("{} · {amount} or trouvés", attack_text(outcome))
-        }
-        SkillEffect::Guarded { reduction_percent }
-        | SkillEffect::Shielded { reduction_percent } => {
-            format!("dégâts réduits de {reduction_percent}%")
-        }
-        SkillEffect::Marked { bonus_percent } => {
-            format!("prochaine attaque amplifiée de {bonus_percent}%")
-        }
-    }
+fn skill_text(effects: &[SkillEffect], caster: &str, target: &str) -> String {
+    effects
+        .iter()
+        .map(|effect| match *effect {
+            SkillEffect::Attack(outcome) => attack_text(outcome),
+            SkillEffect::HpRestored { recipient, amount } => match recipient {
+                EffectRecipient::Caster => format!("{amount} PV récupérés"),
+                EffectRecipient::Target => format!("{amount} PV rendus à {target}"),
+            },
+            SkillEffect::MpRestored { recipient, amount } => match recipient {
+                EffectRecipient::Caster => format!("{amount} PM récupérés"),
+                EffectRecipient::Target => format!("{amount} PM rendus à {target}"),
+            },
+            SkillEffect::Analyzed { hp, max_hp } => format!("{hp}/{max_hp} PV chez {target}"),
+            SkillEffect::GoldCollected(amount) => format!("{amount} or trouvés"),
+            SkillEffect::Guarded { reduction_percent } => {
+                format!("garde active, dégâts réduits de {reduction_percent}%")
+            }
+            SkillEffect::Shielded {
+                recipient,
+                reduction_percent,
+            } => {
+                let protected = match recipient {
+                    EffectRecipient::Caster => caster,
+                    EffectRecipient::Target => target,
+                };
+                format!("{protected} protégé, dégâts réduits de {reduction_percent}%")
+            }
+            SkillEffect::Marked { bonus_percent } => {
+                format!("{target} marqué, prochaine attaque amplifiée de {bonus_percent}%")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 // Point d’extension réservé à l’affichage détaillé des actions propres aux monstres.

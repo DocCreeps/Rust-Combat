@@ -3,15 +3,15 @@ use crate::{ActiveStatus, Character, StatusKind, TurnStatus};
 impl Character {
     // Prête l’altération de statut active, s’il y en a une.
     pub fn active_status(&self) -> Option<ActiveStatus> {
-        self.status
+        self.effects.status
     }
 
     // Applique une altération pendant la durée demandée si la cible peut la recevoir.
     pub fn apply_status(&mut self, kind: StatusKind, turns: u8) -> bool {
-        if !self.is_alive() || self.status.is_some() || turns == 0 {
+        if !self.is_alive() || self.effects.status.is_some() || turns == 0 {
             return false;
         }
-        self.status = Some(ActiveStatus {
+        self.effects.status = Some(ActiveStatus {
             kind,
             turns_remaining: turns,
         });
@@ -20,8 +20,12 @@ impl Character {
 
     // Retire l’altération demandée et indique si elle était présente.
     pub fn cure_status(&mut self, kind: StatusKind) -> bool {
-        if self.status.is_some_and(|status| status.kind() == kind) {
-            self.status = None;
+        if self
+            .effects
+            .status
+            .is_some_and(|status| status.kind() == kind)
+        {
+            self.effects.status = None;
             true
         } else {
             false
@@ -30,7 +34,7 @@ impl Character {
 
     // Retire toute altération de statut du personnage.
     pub fn clear_status(&mut self) {
-        self.status = None;
+        self.effects.status = None;
     }
 
     // Applique les effets du statut pour ce tour et met à jour sa durée.
@@ -38,7 +42,7 @@ impl Character {
         if !self.is_alive() {
             return TurnStatus::None;
         }
-        let Some(mut status) = self.status else {
+        let Some(mut status) = self.effects.status else {
             return TurnStatus::None;
         };
         let result = match status.kind() {
@@ -64,7 +68,7 @@ impl Character {
         };
 
         status.turns_remaining -= 1;
-        self.status = (status.turns_remaining > 0).then_some(ActiveStatus {
+        self.effects.status = (status.turns_remaining > 0).then_some(ActiveStatus {
             turns_remaining: status.turns_remaining,
             ..status
         });

@@ -2,7 +2,9 @@
 
 use std::io::{self, IsTerminal, Write};
 
-use combat::{AttackOutcome, Character, Class, Item, MAX_CHARACTER_LEVEL, Skill, SkillEffect};
+use combat::{
+    AttackOutcome, Character, Class, EffectRecipient, Item, MAX_CHARACTER_LEVEL, Skill, SkillEffect,
+};
 
 const TEAM_WIDTH: usize = 42;
 const CONTENT_WIDTH: usize = 34;
@@ -164,70 +166,43 @@ pub(in crate::game) fn show_skill_result(
     attacker: &str,
     target: &str,
     skill: &Skill,
-    effect: SkillEffect,
+    effects: &[SkillEffect],
 ) {
-    match effect {
-        SkillEffect::Attack(outcome) => {
-            println!("{attacker} lance {}.", skill.name());
-            show_attack_result(attacker, target, outcome);
+    println!("{attacker} utilise {}.", skill.name());
+    for effect in effects {
+        match *effect {
+            SkillEffect::Attack(outcome) => show_attack_result(attacker, target, outcome),
+            SkillEffect::HpRestored { recipient, amount } => match recipient {
+                EffectRecipient::Caster => println!("{attacker} récupère {amount} HP."),
+                EffectRecipient::Target => println!("{target} récupère {amount} HP."),
+            },
+            SkillEffect::MpRestored { recipient, amount } => match recipient {
+                EffectRecipient::Caster => println!("{attacker} récupère {amount} MP."),
+                EffectRecipient::Target => println!("{target} récupère {amount} MP."),
+            },
+            SkillEffect::Analyzed { hp, max_hp } => println!("{target} : {hp}/{max_hp} HP."),
+            SkillEffect::GoldCollected(amount) => {
+                println!("{attacker} récupère {amount} pièces d'or.");
+            }
+            SkillEffect::Guarded { reduction_percent } => println!(
+                "{attacker} adopte une garde : les dégâts du prochain coup seront réduits de {reduction_percent}%.",
+            ),
+            SkillEffect::Shielded {
+                recipient,
+                reduction_percent,
+            } => {
+                let protected = match recipient {
+                    EffectRecipient::Caster => attacker,
+                    EffectRecipient::Target => target,
+                };
+                println!(
+                    "{protected} est protégé : la prochaine attaque est réduite de {reduction_percent}%.",
+                );
+            }
+            SkillEffect::Marked { bonus_percent } => println!(
+                "{attacker} marque {target} : la prochaine touche de l'équipe inflige {bonus_percent}% de dégâts supplémentaires.",
+            ),
         }
-        SkillEffect::Heal(amount) => println!("{} soigne {target} de {amount} HP.", skill.name()),
-        SkillEffect::Analyzed { hp, max_hp } => {
-            println!("{} analyse {target} : {hp}/{max_hp} HP.", skill.name());
-        }
-        SkillEffect::HpDrained { outcome, restored } => {
-            println!("{attacker} lance {}.", skill.name());
-            show_attack_result(attacker, target, outcome);
-            println!("{attacker} récupère {restored} HP.");
-        }
-        SkillEffect::MpDrained { outcome, restored } => {
-            println!("{attacker} lance {}.", skill.name());
-            show_attack_result(attacker, target, outcome);
-            println!("{attacker} récupère {restored} MP.");
-        }
-        SkillEffect::Restored { hp, mp } => {
-            println!("{} restaure {hp} HP et {mp} MP à {target}.", skill.name());
-        }
-        SkillEffect::ManaRestored(amount) => {
-            println!("{} rend {amount} MP à {target}.", skill.name());
-        }
-        SkillEffect::AllyRestored { hp, mp } => {
-            println!("{} restaure {hp} HP et {mp} MP à {target}.", skill.name());
-        }
-        SkillEffect::AttackAndHeal { outcome, restored } => {
-            println!("{attacker} lance {}.", skill.name());
-            show_attack_result(attacker, target, outcome);
-            println!("{attacker} récupère {restored} HP.");
-        }
-        SkillEffect::AttackAndRestoreMana { outcome, restored } => {
-            println!("{attacker} lance {}.", skill.name());
-            show_attack_result(attacker, target, outcome);
-            println!("{attacker} récupère {restored} MP.");
-        }
-        SkillEffect::GoldCollected(amount) => {
-            println!(
-                "{} utilise {} et récupère {amount} pièces d'or.",
-                attacker,
-                skill.name()
-            );
-        }
-        SkillEffect::AttackAndCollectedGold { outcome, amount } => {
-            println!("{attacker} lance {}.", skill.name());
-            show_attack_result(attacker, target, outcome);
-            println!("{attacker} récupère {amount} pièces d'or.");
-        }
-        SkillEffect::Guarded { reduction_percent } => println!(
-            "{} adopte une garde : les dégâts du prochain coup seront réduits de {reduction_percent}%.",
-            skill.name()
-        ),
-        SkillEffect::Shielded { reduction_percent } => println!(
-            "{} protège {target} : la prochaine attaque est réduite de {reduction_percent}%.",
-            skill.name()
-        ),
-        SkillEffect::Marked { bonus_percent } => println!(
-            "{} marque {target} : la prochaine touche de l'équipe inflige {bonus_percent}% de dégâts supplémentaires.",
-            skill.name()
-        ),
     }
 }
 // Affiche les statistiques et la progression d’un personnage.
